@@ -1,41 +1,48 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../models/lesson.dart';
+import '../providers/app_providers.dart';
+import '../widgets/empty_state_card.dart';
 
-class ProgressScreen extends StatelessWidget {
-  final int xp;
-  final int streak;
-  final List<PracticeRecord> history;
-  final List<PhraseItem> savedPhrases;
-  final VoidCallback onClearHistory;
-
-  const ProgressScreen({
-    super.key,
-    required this.xp,
-    required this.streak,
-    required this.history,
-    required this.savedPhrases,
-    required this.onClearHistory,
-  });
+class ProgressScreen extends ConsumerWidget {
+  const ProgressScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final progress = ref.watch(progressProvider);
+    final savedPhrases = ref.watch(savedPhrasesProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Progress'),
         actions: [
-          if (history.isNotEmpty)
+          if (progress.history.isNotEmpty)
             IconButton(
               tooltip: 'Clear history',
               icon: const Icon(Icons.delete_outline_rounded),
-              onPressed: onClearHistory,
+              onPressed: () =>
+                  ref.read(progressProvider.notifier).clearHistory(),
             ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          if (progress.errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                color: scheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    progress.errorMessage!,
+                    style: TextStyle(color: scheme.onErrorContainer),
+                  ),
+                ),
+              ),
+            ),
           Card(
             color: scheme.secondaryContainer,
             child: Padding(
@@ -43,30 +50,30 @@ class ProgressScreen extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _MiniMetric(label: 'Total XP', value: '$xp'),
-                  _MiniMetric(label: 'Streak', value: '$streak d'),
-                  _MiniMetric(label: 'Sessions', value: '${history.length}'),
+                  _MiniMetric(label: 'Total XP', value: '${progress.xp}'),
+                  _MiniMetric(label: 'Streak', value: '${progress.streak} d'),
+                  _MiniMetric(
+                    label: 'Sessions',
+                    value: '${progress.history.length}',
+                  ),
                   _MiniMetric(label: 'Saved', value: '${savedPhrases.length}'),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 20),
-
           Text(
             'Saved Phrases',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           if (savedPhrases.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Text(
+            const EmptyStateCard(
+              message:
                   'Tap the bookmark icon during practice to save favorite phrases here.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ),
             )
           else
             ...savedPhrases.map(
@@ -75,33 +82,34 @@ class ProgressScreen extends StatelessWidget {
                 child: Card(
                   child: ListTile(
                     leading: Icon(Icons.bookmark_rounded, color: scheme.primary),
-                    title: Text(p.phrase, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    title: Text(
+                      p.phrase,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     subtitle: Text(p.meaning),
                   ),
                 ),
               ),
             ),
-
           const SizedBox(height: 20),
           Text(
             'Recent Sessions',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
-          if (history.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Text(
+          if (progress.history.isEmpty)
+            const EmptyStateCard(
+              message:
                   'Complete your first lesson to start tracking your fluency journey.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ),
             )
           else
-            ...history.map((r) {
+            ...progress.history.map((r) {
               final d = r.completedAt;
-              final dateText = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+              final dateText =
+                  '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Card(
@@ -117,7 +125,10 @@ class ProgressScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    title: Text(r.lessonTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    title: Text(
+                      r.lessonTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     subtitle: Text(dateText),
                     trailing: Text(
                       '+${r.xpEarned} XP',

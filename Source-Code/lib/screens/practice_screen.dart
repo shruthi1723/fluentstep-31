@@ -1,39 +1,23 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/lesson.dart';
+import '../providers/app_providers.dart';
 
-class PracticeScreen extends StatefulWidget {
-  final Lesson lesson;
-  final Set<String> savedPhraseIds;
-  final ValueChanged<String> onToggleSavePhrase;
-  final void Function(int score, int total) onLessonFinished;
-
-  const PracticeScreen({
-    super.key,
-    required this.lesson,
-    required this.savedPhraseIds,
-    required this.onToggleSavePhrase,
-    required this.onLessonFinished,
-  });
+class PracticeScreen extends ConsumerStatefulWidget {
+  const PracticeScreen({super.key});
 
   @override
-  State<PracticeScreen> createState() => _PracticeScreenState();
+  ConsumerState<PracticeScreen> createState() => _PracticeScreenState();
 }
 
-class _PracticeScreenState extends State<PracticeScreen> {
+class _PracticeScreenState extends ConsumerState<PracticeScreen> {
+  String? _lastLessonId;
   int _index = 0;
   bool _showMeaning = true;
   int? _selectedOption;
   int _correctCount = 0;
   bool _completed = false;
-
-  @override
-  void didUpdateWidget(covariant PracticeScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.lesson.id != widget.lesson.id) {
-      _reset();
-    }
-  }
 
   void _reset() {
     setState(() {
@@ -45,18 +29,16 @@ class _PracticeScreenState extends State<PracticeScreen> {
     });
   }
 
-  void _selectAnswer(int optionIndex) {
+  void _selectAnswer(PhraseItem phrase, int optionIndex) {
     if (_selectedOption != null) return;
-    final phrase = widget.lesson.phrases[_index];
-    final isCorrect = optionIndex == phrase.correctOptionIndex;
     setState(() {
       _selectedOption = optionIndex;
-      if (isCorrect) _correctCount++;
+      if (optionIndex == phrase.correctOptionIndex) _correctCount++;
     });
   }
 
-  void _next() {
-    if (_index < widget.lesson.phrases.length - 1) {
+  void _next(Lesson lesson) {
+    if (_index < lesson.phrases.length - 1) {
       setState(() {
         _index++;
         _showMeaning = true;
@@ -64,14 +46,28 @@ class _PracticeScreenState extends State<PracticeScreen> {
       });
     } else {
       setState(() => _completed = true);
-      widget.onLessonFinished(_correctCount, widget.lesson.phrases.length);
+      ref.read(progressProvider.notifier).recordLessonCompletion(
+            lesson: lesson,
+            score: _correctCount,
+            total: lesson.phrases.length,
+          );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final lesson = widget.lesson;
+    final lesson = ref.watch(activeLessonProvider);
+    final savedPhraseIds = ref.watch(progressProvider).savedPhraseIds;
+
+    if (_lastLessonId != lesson.id) {
+      _lastLessonId = lesson.id;
+      _index = 0;
+      _showMeaning = true;
+      _selectedOption = null;
+      _correctCount = 0;
+      _completed = false;
+    }
 
     if (_completed) {
       return Scaffold(
@@ -85,17 +81,24 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.celebration_rounded, size: 64, color: scheme.primary),
+                    Icon(Icons.celebration_rounded,
+                        size: 64, color: scheme.primary),
                     const SizedBox(height: 16),
                     Text(
                       'Step Complete!',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'You scored $_correctCount / ${lesson.phrases.length} and earned +${lesson.xpReward} XP.',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyLarge
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 24),
                     FilledButton.icon(
@@ -113,7 +116,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     }
 
     final phrase = lesson.phrases[_index];
-    final isSaved = widget.savedPhraseIds.contains(phrase.id);
+    final isSaved = savedPhraseIds.contains(phrase.id);
     final progress = (_index + 1) / lesson.phrases.length;
 
     return Scaffold(
@@ -122,8 +125,12 @@ class _PracticeScreenState extends State<PracticeScreen> {
         actions: [
           IconButton(
             tooltip: isSaved ? 'Remove bookmark' : 'Save phrase',
-            icon: Icon(isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
-            onPressed: () => widget.onToggleSavePhrase(phrase.id),
+            icon: Icon(
+              isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+            ),
+            onPressed: () => ref
+                .read(progressProvider.notifier)
+                .toggleSavedPhrase(phrase.id),
           ),
         ],
       ),
@@ -146,8 +153,6 @@ class _PracticeScreenState extends State<PracticeScreen> {
             ],
           ),
           const SizedBox(height: 20),
-
-          // Phrase Card
           Card(
             color: scheme.primaryContainer,
             child: Padding(
@@ -159,7 +164,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     'KEY PHRASE',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           letterSpacing: 1.2,
-                          color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
+                          color:
+                              scheme.onPrimaryContainer.withValues(alpha: 0.75),
                           fontWeight: FontWeight.w700,
                         ),
                   ),
@@ -176,22 +182,29 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     '/${phrase.pronunciation}/',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontStyle: FontStyle.italic,
-                          color: scheme.onPrimaryContainer.withValues(alpha: 0.85),
+                          color:
+                              scheme.onPrimaryContainer.withValues(alpha: 0.85),
                         ),
                   ),
                   const SizedBox(height: 12),
                   TextButton.icon(
-                    onPressed: () => setState(() => _showMeaning = !_showMeaning),
-                    icon: Icon(_showMeaning ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                    onPressed: () =>
+                        setState(() => _showMeaning = !_showMeaning),
+                    icon: Icon(
+                      _showMeaning
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
                     label: Text(_showMeaning ? 'Hide meaning' : 'Show meaning'),
                   ),
                   if (_showMeaning) ...[
                     const SizedBox(height: 4),
                     Text(
                       phrase.meaning,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: scheme.onPrimaryContainer,
-                          ),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(color: scheme.onPrimaryContainer),
                     ),
                     const SizedBox(height: 10),
                     Container(
@@ -202,7 +215,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.format_quote_rounded, size: 18, color: scheme.primary),
+                          Icon(
+                            Icons.format_quote_rounded,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -219,11 +236,12 @@ class _PracticeScreenState extends State<PracticeScreen> {
             ),
           ),
           const SizedBox(height: 20),
-
-          // Quick Check Quiz
           Text(
             'Quick Check',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(
@@ -247,7 +265,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
               child: Card(
                 color: bg,
                 child: ListTile(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                   title: Text(phrase.quizOptions[i]),
                   leading: Icon(
                     _selectedOption == null
@@ -265,7 +285,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                                 ? Colors.red
                                 : scheme.onSurfaceVariant,
                   ),
-                  onTap: () => _selectAnswer(i),
+                  onTap: () => _selectAnswer(phrase, i),
                 ),
               ),
             );
@@ -274,9 +294,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: _selectedOption != null ? _next : null,
+              onPressed: _selectedOption != null ? () => _next(lesson) : null,
               child: Text(
-                _index < lesson.phrases.length - 1 ? 'Next Phrase' : 'Finish Lesson',
+                _index < lesson.phrases.length - 1
+                    ? 'Next Phrase'
+                    : 'Finish Lesson',
               ),
             ),
           ),
