@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/app_providers.dart';
+import '../providers/auth_provider.dart';
 import '../routes/app_router.dart';
 import '../theme/app_theme.dart';
 import '../widgets/gradient_card.dart';
@@ -14,9 +15,11 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final progress = ref.watch(progressProvider);
+    final auth = ref.watch(authProvider);
     final savedCount = ref.watch(savedPhrasesProvider).length;
     final themeVariant = ref.watch(themeVariantProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final user = auth.user;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
@@ -46,7 +49,7 @@ class ProfileScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'FluentSteps Learner',
+                        user?.displayName ?? 'FluentSteps Learner',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                               color: isDark ? Colors.white : AppTheme.deepIndigo,
                             ),
@@ -101,6 +104,39 @@ class ProfileScreen extends ConsumerWidget {
               subtitle: const Text('Review app features and walkthrough'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push(AppRoutes.onboarding),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: scheme.surfaceContainerHighest,
+                child: Icon(
+                  user == null || user.isGuest
+                      ? Icons.login_rounded
+                      : Icons.logout_rounded,
+                  color: scheme.primary,
+                ),
+              ),
+              title: Text(
+                user == null || user.isGuest ? 'Sign In or Register' : 'Sign Out',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                user == null
+                    ? 'Sync your progress with an account'
+                    : user.isGuest
+                        ? 'Using Guest Mode'
+                        : user.email,
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                if (user == null || user.isGuest) {
+                  context.push(AppRoutes.auth);
+                } else {
+                  ref.read(authProvider.notifier).signOut();
+                }
+              },
             ),
           ),
         ],

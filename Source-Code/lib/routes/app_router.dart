@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../screens/auth_screen.dart';
 import '../screens/guide_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/onboarding_screen.dart';
@@ -13,6 +14,7 @@ import '../screens/splash_screen.dart';
 abstract final class AppRoutes {
   static const splash = '/splash';
   static const onboarding = '/onboarding';
+  static const auth = '/auth';
   static const home = '/home';
   static const practice = '/practice';
   static const progress = '/progress';
@@ -54,6 +56,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.onboarding,
         pageBuilder: (context, state) =>
             _fadeSlidePage(state, const OnboardingScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.auth,
+        pageBuilder: (context, state) =>
+            _fadeSlidePage(state, const AuthScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
