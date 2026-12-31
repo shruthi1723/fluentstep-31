@@ -34,6 +34,41 @@ class ThemeVariantNotifier extends Notifier<AppThemeVariant> {
   void setVariant(AppThemeVariant variant) => state = variant;
 }
 
+final fontScaleProvider = NotifierProvider<FontScaleNotifier, double>(
+  FontScaleNotifier.new,
+);
+
+class FontScaleNotifier extends Notifier<double> {
+  @override
+  double build() => 1.0;
+
+  void setScale(double scale) => state = scale.clamp(0.85, 1.3);
+}
+
+final notificationsEnabledProvider =
+    NotifierProvider<NotificationsEnabledNotifier, bool>(
+  NotificationsEnabledNotifier.new,
+);
+
+class NotificationsEnabledNotifier extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void toggle(bool value) => state = value;
+}
+
+final privacyOfflineOnlyProvider =
+    NotifierProvider<PrivacyOfflineOnlyNotifier, bool>(
+  PrivacyOfflineOnlyNotifier.new,
+);
+
+class PrivacyOfflineOnlyNotifier extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void toggle(bool value) => state = value;
+}
+
 final onboardingCompletedProvider =
     NotifierProvider<OnboardingCompletedNotifier, bool>(
   OnboardingCompletedNotifier.new,

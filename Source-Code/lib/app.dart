@@ -12,6 +12,7 @@ class FluentStepsApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final variant = ref.watch(themeVariantProvider);
+    final fontScale = ref.watch(fontScaleProvider);
 
     final themeMode = switch (variant) {
       AppThemeVariant.system => ThemeMode.system,
@@ -30,6 +31,14 @@ class FluentStepsApp extends ConsumerWidget {
       darkTheme: darkTheme,
       themeMode: themeMode,
       routerConfig: router,
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(fontScale),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }

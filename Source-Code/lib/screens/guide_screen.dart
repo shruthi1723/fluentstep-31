@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/app_providers.dart';
+import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 
 class GuideScreen extends ConsumerWidget {
@@ -12,6 +13,9 @@ class GuideScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final themeVariant = ref.watch(themeVariantProvider);
     final dailyGoalXp = ref.watch(progressProvider).dailyGoalXp;
+    final fontScale = ref.watch(fontScaleProvider);
+    final notificationsEnabled = ref.watch(notificationsEnabledProvider);
+    final offlineOnly = ref.watch(privacyOfflineOnlyProvider);
 
     const tips = [
       (
@@ -135,6 +139,148 @@ class GuideScreen extends ConsumerWidget {
                     onSelectionChanged: (s) => ref
                         .read(themeVariantProvider.notifier)
                         .setVariant(s.first),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Text Size Scaling',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      Text('${(fontScale * 100).round()}%'),
+                    ],
+                  ),
+                  Slider(
+                    value: fontScale,
+                    min: 0.85,
+                    max: 1.3,
+                    divisions: 9,
+                    onChanged: (v) =>
+                        ref.read(fontScaleProvider.notifier).setScale(v),
+                  ),
+                  const Divider(height: 24),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Daily Practice Reminders'),
+                    subtitle: const Text('Gentle notifications to keep your streak'),
+                    value: notificationsEnabled,
+                    onChanged: (v) => ref
+                        .read(notificationsEnabledProvider.notifier)
+                        .toggle(v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Offline-Only Privacy Mode'),
+                    subtitle: const Text('Keep all recordings and logs on device'),
+                    value: offlineOnly,
+                    onChanged: (v) => ref
+                        .read(privacyOfflineOnlyProvider.notifier)
+                        .toggle(v),
+                  ),
+                  const Divider(height: 24),
+                  Text(
+                    'Data Management',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.history_rounded, color: scheme.error),
+                    title: const Text('Clear Practice History'),
+                    subtitle: const Text('Remove all completed sessions and XP'),
+                    onTap: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Clear Practice History?'),
+                          content: const Text(
+                            'This will permanently delete your local practice history and XP.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: scheme.error,
+                                foregroundColor: scheme.onError,
+                              ),
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Clear'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true && context.mounted) {
+                        await ref
+                            .read(progressProvider.notifier)
+                            .clearHistory();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Practice history cleared.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.delete_forever_rounded,
+                      color: scheme.error,
+                    ),
+                    title: const Text('Delete Account & Personal Data'),
+                    subtitle: const Text(
+                      'Remove profile, history, and local session',
+                    ),
+                    onTap: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Delete All Personal Data?'),
+                          content: const Text(
+                            'This removes your local profile, session, and practice history.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: scheme.error,
+                                foregroundColor: scheme.onError,
+                              ),
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Delete All'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true && context.mounted) {
+                        await ref.read(authProvider.notifier).deleteAccount();
+                        await ref
+                            .read(progressProvider.notifier)
+                            .clearHistory();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('All personal data deleted.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
                   ),
                 ],
               ),
