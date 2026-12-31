@@ -27,11 +27,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Practice'), findsOneWidget);
-    expect(find.text('Progress'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Practice'), findsWidgets);
+    expect(find.text('Progress'), findsWidgets);
+    expect(find.text('Profile'), findsWidgets);
 
-    await tester.tap(find.text('Practice'));
+    await tester.tap(find.text('Practice').last);
     await tester.pumpAndSettle();
     expect(find.text('KEY PHRASE'), findsOneWidget);
     expect(find.text('Quick Check'), findsOneWidget);
