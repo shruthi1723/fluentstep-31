@@ -4,20 +4,57 @@ import 'package:material_ui/material_ui.dart';
 
 import '../screens/guide_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/onboarding_screen.dart';
 import '../screens/practice_screen.dart';
+import '../screens/profile_screen.dart';
 import '../screens/progress_screen.dart';
+import '../screens/splash_screen.dart';
 
 abstract final class AppRoutes {
+  static const splash = '/splash';
+  static const onboarding = '/onboarding';
   static const home = '/home';
   static const practice = '/practice';
   static const progress = '/progress';
-  static const guide = '/guide';
+  static const profile = '/profile';
+  static const guide = '/profile/guide';
+}
+
+CustomTransitionPage<void> _fadeSlidePage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 240),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0.04, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.splash,
     routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        pageBuilder: (context, state) =>
+            _fadeSlidePage(state, const SplashScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        pageBuilder: (context, state) =>
+            _fadeSlidePage(state, const OnboardingScreen()),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _AppShellScaffold(navigationShell: navigationShell);
@@ -50,8 +87,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.guide,
-                builder: (context, state) => const GuideScreen(),
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'guide',
+                    pageBuilder: (context, state) =>
+                        _fadeSlidePage(state, const GuideScreen()),
+                  ),
+                ],
               ),
             ],
           ),
@@ -93,9 +137,9 @@ class _AppShellScaffold extends StatelessWidget {
             label: 'Progress',
           ),
           NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'Guide',
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
           ),
         ],
       ),

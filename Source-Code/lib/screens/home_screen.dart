@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/lesson.dart';
 import '../providers/app_providers.dart';
 import '../routes/app_router.dart';
+import '../theme/app_theme.dart';
+import '../widgets/gradient_card.dart';
 import '../widgets/lesson_card.dart';
 import '../widgets/stat_tile.dart';
 
@@ -55,55 +57,68 @@ class HomeScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Card(
-            color: scheme.primaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Daily Fluency Goal',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onPrimaryContainer,
-                            ),
-                      ),
-                      Text(
-                        '${progress.todayXp} / ${progress.dailyGoalXp} XP',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onPrimaryContainer,
-                            ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+          GradientCard(
+            gradient: Theme.of(context).brightness == Brightness.dark
+                ? (ref.watch(themeVariantProvider) == AppThemeVariant.highContrast
+                    ? AppTheme.heroGradientHighContrast
+                    : AppTheme.heroGradientDark)
+                : AppTheme.heroGradientLight,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Daily Fluency Goal',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Colors.white
+                                : AppTheme.deepIndigo,
+                          ),
+                    ),
+                    Text(
+                      '${progress.todayXp} / ${progress.dailyGoalXp} XP',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Colors.white
+                                : AppTheme.deepIndigo,
+                          ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: goalRatio),
+                  duration: const Duration(milliseconds: 600),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) => ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
                     child: LinearProgressIndicator(
-                      value: goalRatio,
+                      value: value,
                       minHeight: 10,
-                      backgroundColor:
-                          scheme.onPrimaryContainer.withValues(alpha: 0.15),
-                      color: scheme.primary,
+                      backgroundColor: Colors.white.withValues(alpha: 0.35),
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppTheme.pastelBlue
+                          : AppTheme.deepIndigo,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    goalRatio >= 1.0
-                        ? 'Goal complete for today! Keep building momentum.'
-                        : 'One quick step takes just 4–6 minutes.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color:
-                              scheme.onPrimaryContainer.withValues(alpha: 0.85),
-                        ),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  goalRatio >= 1.0
+                      ? 'Goal complete for today! Keep building momentum.'
+                      : 'One quick step takes just 4–6 minutes.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: (Theme.of(context).brightness == Brightness.dark
+                                ? Colors.white
+                                : AppTheme.deepIndigo)
+                            .withValues(alpha: 0.85),
+                      ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),

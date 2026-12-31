@@ -11,13 +11,23 @@ class FluentStepsApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
-    final themeMode = ref.watch(themeModeProvider);
+    final variant = ref.watch(themeVariantProvider);
+
+    final themeMode = switch (variant) {
+      AppThemeVariant.system => ThemeMode.system,
+      AppThemeVariant.light => ThemeMode.light,
+      AppThemeVariant.dark || AppThemeVariant.highContrast => ThemeMode.dark,
+    };
+
+    final darkTheme = variant == AppThemeVariant.highContrast
+        ? AppTheme.highContrast
+        : AppTheme.dark;
 
     return MaterialApp.router(
       title: 'FluentSteps',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      darkTheme: darkTheme,
       themeMode: themeMode,
       routerConfig: router,
     );

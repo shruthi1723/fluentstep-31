@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/app_providers.dart';
+import '../theme/app_theme.dart';
 
 class GuideScreen extends ConsumerWidget {
   const GuideScreen({super.key});
@@ -9,7 +10,7 @@ class GuideScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final themeMode = ref.watch(themeModeProvider);
+    final themeVariant = ref.watch(themeVariantProvider);
     final dailyGoalXp = ref.watch(progressProvider).dailyGoalXp;
 
     const tips = [
@@ -118,17 +119,22 @@ class GuideScreen extends ConsumerWidget {
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 10),
-                  SegmentedButton<ThemeMode>(
+                  SegmentedButton<AppThemeVariant>(
                     segments: const [
                       ButtonSegment(
-                          value: ThemeMode.system, label: Text('System')),
+                          value: AppThemeVariant.system, label: Text('Auto')),
                       ButtonSegment(
-                          value: ThemeMode.light, label: Text('Light')),
-                      ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                          value: AppThemeVariant.light, label: Text('Light')),
+                      ButtonSegment(
+                          value: AppThemeVariant.dark, label: Text('Dark')),
+                      ButtonSegment(
+                          value: AppThemeVariant.highContrast,
+                          label: Text('High')),
                     ],
-                    selected: {themeMode},
-                    onSelectionChanged: (s) =>
-                        ref.read(themeModeProvider.notifier).setMode(s.first),
+                    selected: {themeVariant},
+                    onSelectionChanged: (s) => ref
+                        .read(themeVariantProvider.notifier)
+                        .setVariant(s.first),
                   ),
                 ],
               ),

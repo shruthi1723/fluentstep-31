@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../models/lesson.dart';
 import '../repositories/lesson_repository.dart';
 import '../repositories/progress_repository.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 
 /// Overridden at app startup in `main.dart` once `StorageService.init()` completes.
 /// Defaults to `null` so widget tests run cleanly without platform channels.
@@ -22,15 +22,32 @@ final lessonsProvider = Provider<List<Lesson>>(
   (ref) => ref.watch(lessonRepositoryProvider).getAllLessons(),
 );
 
-final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
-  ThemeModeNotifier.new,
+final themeVariantProvider =
+    NotifierProvider<ThemeVariantNotifier, AppThemeVariant>(
+  ThemeVariantNotifier.new,
 );
 
-class ThemeModeNotifier extends Notifier<ThemeMode> {
+class ThemeVariantNotifier extends Notifier<AppThemeVariant> {
   @override
-  ThemeMode build() => ThemeMode.system;
+  AppThemeVariant build() => AppThemeVariant.system;
 
-  void setMode(ThemeMode mode) => state = mode;
+  void setVariant(AppThemeVariant variant) => state = variant;
+}
+
+final onboardingCompletedProvider =
+    NotifierProvider<OnboardingCompletedNotifier, bool>(
+  OnboardingCompletedNotifier.new,
+);
+
+class OnboardingCompletedNotifier extends Notifier<bool> {
+  @override
+  bool build() =>
+      ref.watch(storageServiceProvider)?.hasCompletedOnboarding ?? false;
+
+  Future<void> complete() async {
+    await ref.read(storageServiceProvider)?.setOnboardingCompleted(true);
+    state = true;
+  }
 }
 
 final activeLessonProvider = NotifierProvider<ActiveLessonNotifier, Lesson>(

@@ -12,6 +12,7 @@ class StorageService {
   static const _keySavedPhrases = 'fluent_saved_phrases';
   static const _keyHistory = 'fluent_history';
   static const _keyLastPracticeDate = 'fluent_last_practice_date';
+  static const _keyOnboardingCompleted = 'fluent_onboarding_completed';
 
   final SharedPreferences _prefs;
 
@@ -25,6 +26,12 @@ class StorageService {
   int get xp => _prefs.getInt(_keyXp) ?? 0;
   int get streak => _prefs.getInt(_keyStreak) ?? 1;
   int get dailyGoalXp => _prefs.getInt(_keyDailyGoal) ?? 50;
+  bool get hasCompletedOnboarding =>
+      _prefs.getBool(_keyOnboardingCompleted) ?? false;
+
+  Future<void> setOnboardingCompleted(bool value) async {
+    await _prefs.setBool(_keyOnboardingCompleted, value);
+  }
 
   Set<String> get completedLessonIds =>
       (_prefs.getStringList(_keyCompletedLessons) ?? []).toSet();
