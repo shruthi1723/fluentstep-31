@@ -3,12 +3,19 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../screens/auth_screen.dart';
+import '../screens/call_simulation_screen.dart';
+import '../screens/easy_onset_screen.dart';
+import '../screens/edit_profile_screen.dart';
 import '../screens/guide_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/onboarding_screen.dart';
+import '../screens/practice_plan_screen.dart';
 import '../screens/practice_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/progress_screen.dart';
+import '../screens/reading_screen.dart';
+import '../screens/recorder_screen.dart';
+import '../screens/slow_speech_screen.dart';
 import '../screens/splash_screen.dart';
 
 abstract final class AppRoutes {
@@ -17,8 +24,15 @@ abstract final class AppRoutes {
   static const auth = '/auth';
   static const home = '/home';
   static const practice = '/practice';
+  static const reading = '/reading';
+  static const easyOnset = '/easy-onset';
+  static const slowSpeech = '/slow-speech';
+  static const recorder = '/recorder';
+  static const calls = '/calls';
+  static const plans = '/plans';
   static const progress = '/progress';
   static const profile = '/profile';
+  static const editProfile = '/profile/edit';
   static const guide = '/profile/guide';
 }
 
@@ -62,6 +76,36 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) =>
             _fadeSlidePage(state, const AuthScreen()),
       ),
+      GoRoute(
+        path: AppRoutes.reading,
+        pageBuilder: (context, state) =>
+            _fadeSlidePage(state, const ReadingScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.easyOnset,
+        pageBuilder: (context, state) =>
+            _fadeSlidePage(state, const EasyOnsetScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.slowSpeech,
+        pageBuilder: (context, state) =>
+            _fadeSlidePage(state, const SlowSpeechScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.recorder,
+        pageBuilder: (context, state) =>
+            _fadeSlidePage(state, const RecorderScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.calls,
+        pageBuilder: (context, state) =>
+            _fadeSlidePage(state, const CallSimulationScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.plans,
+        pageBuilder: (context, state) =>
+            _fadeSlidePage(state, const PracticePlanScreen()),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _AppShellScaffold(navigationShell: navigationShell);
@@ -97,6 +141,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.profile,
                 builder: (context, state) => const ProfileScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'edit',
+                    pageBuilder: (context, state) =>
+                        _fadeSlidePage(state, const EditProfileScreen()),
+                  ),
                   GoRoute(
                     path: 'guide',
                     pageBuilder: (context, state) =>
