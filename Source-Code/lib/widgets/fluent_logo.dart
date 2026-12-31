@@ -10,24 +10,28 @@ class FluentLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: AppTheme.heroGradientLight,
-        borderRadius: BorderRadius.circular(size * 0.28),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.pastelBlue.withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Icon(
-        Icons.record_voice_over_rounded,
-        size: size * 0.5,
-        color: AppTheme.deepIndigo,
+    return Semantics(
+      label: 'FluentSteps logo',
+      image: true,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: AppTheme.heroGradientLight,
+          borderRadius: BorderRadius.circular(size * 0.28),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.pastelBlue.withValues(alpha: 0.35),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Icon(
+          Icons.record_voice_over_rounded,
+          size: size * 0.5,
+          color: AppTheme.deepIndigo,
+        ),
       ),
     );
   }
