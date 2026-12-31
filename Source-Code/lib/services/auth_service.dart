@@ -8,19 +8,44 @@ class AuthUser {
   final String email;
   final String displayName;
   final bool isGuest;
+  final String? photoPath;
+  final String learningGoal;
 
   const AuthUser({
     required this.id,
     required this.email,
     required this.displayName,
     this.isGuest = false,
+    this.photoPath,
+    this.learningGoal = 'Everyday Conversation',
   });
+
+  AuthUser copyWith({
+    String? id,
+    String? email,
+    String? displayName,
+    bool? isGuest,
+    String? photoPath,
+    bool clearPhoto = false,
+    String? learningGoal,
+  }) {
+    return AuthUser(
+      id: id ?? this.id,
+      email: email ?? this.email,
+      displayName: displayName ?? this.displayName,
+      isGuest: isGuest ?? this.isGuest,
+      photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
+      learningGoal: learningGoal ?? this.learningGoal,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'email': email,
         'displayName': displayName,
         'isGuest': isGuest,
+        'photoPath': photoPath,
+        'learningGoal': learningGoal,
       };
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
@@ -28,6 +53,9 @@ class AuthUser {
         email: json['email'] as String? ?? '',
         displayName: json['displayName'] as String? ?? 'Learner',
         isGuest: json['isGuest'] as bool? ?? false,
+        photoPath: json['photoPath'] as String?,
+        learningGoal:
+            json['learningGoal'] as String? ?? 'Everyday Conversation',
       );
 }
 
@@ -39,8 +67,8 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-/// Reliable local authentication service that can be paired with Firebase Auth
-/// when `google-services.json` / Firebase initialization is configured.
+/// Reliable local authentication & persistent profile service that can be
+/// paired with Firebase Auth when Firebase initialization is configured.
 class AuthService {
   static const _keyCurrentUser = 'fluent_auth_current_user';
   static const _keyLocalAccounts = 'fluent_auth_local_accounts';
@@ -99,6 +127,8 @@ class AuthService {
       id: entry['id'] ?? normalized,
       email: normalized,
       displayName: entry['name'] ?? normalized.split('@').first,
+      photoPath: entry['photoPath'],
+      learningGoal: entry['learningGoal'] ?? 'Everyday Conversation',
     );
     await _saveSession(user);
     return user;
@@ -119,6 +149,7 @@ class AuthService {
       'id': id,
       'name': displayName.trim(),
       'password': password,
+      'learningGoal': 'Everyday Conversation',
     };
     await _saveAccounts(accounts);
     final user = AuthUser(
@@ -130,12 +161,53 @@ class AuthService {
     return user;
   }
 
+  Future<AuthUser> updateProfile({
+    required AuthUser current,
+    required String displayName,
+    required String email,
+    String? photoPath,
+    required String learningGoal,
+  }) async {
+    final normalized = email.trim().toLowerCase();
+    final updated = current.copyWith(
+      displayName: displayName.trim(),
+      email: normalized,
+      photoPath: photoPath,
+      learningGoal: learningGoal,
+    );
+
+    if (!current.isGuest) {
+      final accounts = _loadAccounts();
+      final existing = accounts.remove(current.email.trim().toLowerCase());
+      if (existing != null) {
+        existing['name'] = updated.displayName;
+        existing['learningGoal'] = updated.learningGoal;
+        if (updated.photoPath != null) {
+          existing['photoPath'] = updated.photoPath!;
+        }
+        accounts[normalized] = existing;
+        await _saveAccounts(accounts);
+      }
+    }
+
+    await _saveSession(updated);
+    return updated;
+  }
+
+  Future<void> deleteAccount(AuthUser current) async {
+    if (!current.isGuest) {
+      final accounts = _loadAccounts();
+      accounts.remove(current.email.trim().toLowerCase());
+      await _saveAccounts(accounts);
+    }
+    await signOut();
+  }
+
   Future<void> sendPasswordReset(String email) async {
     final normalized = email.trim().toLowerCase();
     if (!normalized.contains('@') || !normalized.contains('.')) {
       throw const AuthException('Please enter a valid email address.');
     }
-    // In local mode we simulate sending reset instructions.
     await Future<void>.delayed(const Duration(milliseconds: 250));
   }
 

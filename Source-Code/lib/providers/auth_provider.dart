@@ -97,6 +97,47 @@ class AuthNotifier extends Notifier<AuthState> {
     state = state.copyWith(user: guest, clearError: true);
   }
 
+  Future<bool> updateProfile({
+    required String displayName,
+    required String email,
+    String? photoPath,
+    required String learningGoal,
+  }) async {
+    final current = state.user ??
+        const AuthUser(
+          id: 'guest',
+          email: '',
+          displayName: 'Guest Learner',
+          isGuest: true,
+        );
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final updated = await ref.read(authServiceProvider).updateProfile(
+            current: current,
+            displayName: displayName,
+            email: email,
+            photoPath: photoPath,
+            learningGoal: learningGoal,
+          );
+      state = state.copyWith(user: updated, isLoading: false);
+      return true;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Unable to update profile.',
+      );
+      return false;
+    }
+  }
+
+  Future<void> deleteAccount() async {
+    final current = state.user;
+    if (current != null) {
+      await ref.read(authServiceProvider).deleteAccount(current);
+    }
+    state = state.copyWith(clearUser: true, clearError: true);
+  }
+
   Future<void> signOut() async {
     await ref.read(authServiceProvider).signOut();
     state = state.copyWith(clearUser: true, clearError: true);
